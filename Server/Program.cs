@@ -1,3 +1,4 @@
+
 using DotNetEnv;
 using Serilog;
 using Server.Data;
@@ -7,14 +8,6 @@ using Server.Services;
 
 Env.Load();
 
-var hash = Environment.GetEnvironmentVariable("ADMIN_PASSWORD_HASH") ?? "";
-
-Console.WriteLine($"Hash length: {hash.Length}");
-Console.WriteLine($"Hash prefix: {hash[..Math.Min(7, hash.Length)]}");
-Console.WriteLine($"Leading/trailing whitespace: {hash != hash.Trim()}");
-
-// Bootstrap logger: active only until the host builds, so we can also capture
-// any exception that happens during configuration/startup itself.
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Information()
     .WriteTo.Console()
@@ -29,23 +22,23 @@ try
     builder.Configuration.AddEnvironmentVariables();
 
     // ============================================================
-    // Serilog
+    // SERILOG
     // ============================================================
 
-    builder.Host.UseSerilog((context, services, loggerConfig) => loggerConfig
-        .ReadFrom.Configuration(context.Configuration)
-        .ReadFrom.Services(services)
-        .Enrich.FromLogContext()
-        .WriteTo.Console()
-        .WriteTo.File(
-            path: "logs/log-.txt",
-            rollingInterval: RollingInterval.Day,
-            retainedFileCountLimit: 14,
-            shared: true));
-
+    builder.Host.UseSerilog((context, services, loggerConfig) =>
+        loggerConfig
+            .ReadFrom.Configuration(context.Configuration)
+            .ReadFrom.Services(services)
+            .Enrich.FromLogContext()
+            .WriteTo.Console()
+            .WriteTo.File(
+                path: "logs/log-.txt",
+                rollingInterval: RollingInterval.Day,
+                retainedFileCountLimit: 14,
+                shared: true));
 
     // ============================================================
-    // MongoDB
+    // MONGODB
     // ============================================================
 
     var mongoConnectionString =
@@ -62,17 +55,15 @@ try
         options.DatabaseName = mongoDatabaseName;
     });
 
-
     // ============================================================
-    // Health Checks
+    // HEALTH CHECKS
     // ============================================================
 
     builder.Services.AddHealthChecks()
         .AddCheck<MongoDbHealthCheck>("mongodb");
 
-
     // ============================================================
-    // Brevo
+    // BREVO
     // ============================================================
 
     builder.Services.Configure<BrevoSettings>(options =>
@@ -90,7 +81,6 @@ try
             Environment.GetEnvironmentVariable("BREVO_RECIPIENT_EMAIL") ?? "";
     });
 
-
     // ============================================================
     // JWT
     // ============================================================
@@ -106,16 +96,13 @@ try
         options.Audience =
             Environment.GetEnvironmentVariable("JWT_AUDIENCE") ?? "";
 
-        options.ExpiryMinutes =
-            int.Parse(
-                Environment.GetEnvironmentVariable("JWT_EXPIRY_MINUTES")
-                ?? "120"
-            );
+        options.ExpiryMinutes = int.Parse(
+            Environment.GetEnvironmentVariable("JWT_EXPIRY_MINUTES")
+            ?? "120");
     });
 
-
     // ============================================================
-    // Admin
+    // ADMIN
     // ============================================================
 
     builder.Services.Configure<AdminUserSettings>(options =>
@@ -123,17 +110,14 @@ try
         options.Username =
             Environment.GetEnvironmentVariable("ADMIN_USERNAME") ?? "";
 
-        // NOTE: if this ever throws / logs a "malformed hash" warning at
-        // startup, check .env for stray quotes around ADMIN_PASSWORD_HASH.
         options.PasswordHash =
             (Environment.GetEnvironmentVariable("ADMIN_PASSWORD_HASH") ?? "")
                 .Trim()
                 .Trim('"');
     });
 
-
     // ============================================================
-    // Dependency Injection
+    // DEPENDENCY INJECTION
     // ============================================================
 
     builder.Services.AddSingleton<PortfolioDbContext>();
@@ -141,12 +125,15 @@ try
     builder.Services.AddHttpClient<IEmailService, BrevoEmailService>();
 
     builder.Services.AddScoped<IContactService, ContactService>();
+
     builder.Services.AddScoped<IBlogService, BlogService>();
+
+    builder.Services.AddScoped<IBlogImageService, BlogImageService>();
+
     builder.Services.AddScoped<IAuthService, AuthService>();
 
-
     // ============================================================
-    // Controllers / Swagger
+    // CONTROLLERS / SWAGGER
     // ============================================================
 
     builder.Services.AddControllers();
@@ -155,13 +142,11 @@ try
 
     builder.Services.AddSwaggerGen();
 
-
     // ============================================================
-    // Rate Limiting
+    // RATE LIMITING
     // ============================================================
 
     builder.Services.AddApiRateLimiting();
-
 
     // ============================================================
     // CORS
@@ -183,30 +168,26 @@ try
         });
     });
 
-
     // ============================================================
-    // JWT Authentication
+    // JWT AUTHENTICATION
     // ============================================================
 
     builder.Services.AddJwtAuthentication(builder.Configuration);
 
-
     // ============================================================
-    // Build Application
+    // BUILD APPLICATION
     // ============================================================
 
     var app = builder.Build();
 
-
     // ============================================================
-    // Request Logging
+    // REQUEST LOGGING
     // ============================================================
 
     app.UseSerilogRequestLogging();
 
-
     // ============================================================
-    // Global Exception Handling
+    // GLOBAL EXCEPTION HANDLING
     // ============================================================
 
     if (app.Environment.IsDevelopment())
@@ -215,28 +196,34 @@ try
     }
     else
     {
-        // Outside Development, never leak stack traces to clients. Log the
-        // full exception server-side and return a generic 500 instead.
         app.UseExceptionHandler(errorApp =>
         {
             errorApp.Run(async context =>
             {
-                var feature = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>();
+                var feature = context.Features.Get<
+                    Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>();
+
                 if (feature?.Error is { } ex)
                 {
-                    Log.Error(ex, "Unhandled exception on {Path}", context.Request.Path);
+                    Log.Error(
+                        ex,
+                        "Unhandled exception on {Path}",
+                        context.Request.Path);
                 }
 
-                context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+                context.Response.StatusCode =
+                    StatusCodes.Status500InternalServerError;
+
                 context.Response.ContentType = "application/json";
-                await context.Response.WriteAsync("{\"message\":\"An unexpected error occurred.\"}");
+
+                await context.Response.WriteAsync(
+                    "{\"message\":\"An unexpected error occurred.\"}");
             });
         });
     }
 
-
     // ============================================================
-    // Swagger
+    // SWAGGER
     // ============================================================
 
     if (app.Environment.IsDevelopment())
@@ -245,17 +232,23 @@ try
         app.UseSwaggerUI();
     }
 
-
     // ============================================================
     // HTTPS
     // ============================================================
 
-    // Disabled while testing HTTP locally
+    // Disabled while testing HTTP locally.
+    // Enable HTTPS redirection for production deployments.
     // app.UseHttpsRedirection();
 
+    // ============================================================
+    // STATIC FILES
+    // ============================================================
+
+    // Makes uploaded blog cover images publicly accessible.
+    app.UseStaticFiles();
 
     // ============================================================
-    // Middleware
+    // MIDDLEWARE
     // ============================================================
 
     app.UseCors("PortfolioFrontend");
@@ -266,30 +259,24 @@ try
 
     app.UseAuthorization();
 
-
     // ============================================================
-    // API Endpoints
+    // API ENDPOINTS
     // ============================================================
 
     app.MapControllers();
 
-
     // ============================================================
-    // Health Check
+    // HEALTH CHECK
     // ============================================================
 
     app.MapHealthChecks("/health");
 
-
     // ============================================================
-    // Run
+    // RUN
     // ============================================================
 
     app.Run();
 }
-
-
-
 catch (Exception ex)
 {
     Log.Fatal(ex, "Server terminated unexpectedly during startup");

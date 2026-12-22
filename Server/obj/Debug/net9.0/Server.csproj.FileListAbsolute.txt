@@ -161,3 +161,7 @@
 /home/khulysojohn/Development/portfolio/Server/obj/Debug/net9.0/Server.pdb
 /home/khulysojohn/Development/portfolio/Server/obj/Debug/net9.0/Server.genruntimeconfig.cache
 /home/khulysojohn/Development/portfolio/Server/obj/Debug/net9.0/ref/Server.dll
+/home/khulysojohn/Development/portfolio/Server/bin/Debug/net9.0/package-lock.json
+/home/khulysojohn/Development/portfolio/Server/bin/Debug/net9.0/Server.staticwebassets.runtime.json
+/home/khulysojohn/Development/portfolio/Server/bin/Debug/net9.0/CloudinaryDotNet.dll
+/home/khulysojohn/Development/portfolio/Server/bin/Debug/net9.0/Newtonsoft.Json.dll

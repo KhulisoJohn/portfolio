@@ -2,6 +2,7 @@
 import { AboutSection } from "../components/AboutSection";
 import { SkillsSection } from "../components/SkillsSection";
 import { ProjectsSection } from "../components/ProjectsSection";
+import { CertificationSection } from "../components/CertificationSection";
 import { usePageTitle } from "@/hooks/usePageTitle";
 
 export const About = () => {
@@ -12,6 +13,7 @@ export const About = () => {
       <AboutSection />
       <SkillsSection />
       <ProjectsSection />
+      <CertificationSection />
     </>
   );
 };
