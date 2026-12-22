@@ -1,7 +1,8 @@
-const  API_BASE_URL =
-  (import.meta.env.VITE_API_URL ||
-    'https://portfolio-1rww.onrender.com/api').replace(/\/+$/, '');
 
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL ||
+  "https://portfolio-1rww.onrender.com/api"
+).replace(/\/+$/, "");
 
 async function handleResponse(res) {
   if (!res.ok) {
@@ -9,7 +10,12 @@ async function handleResponse(res) {
 
     try {
       const data = await res.json();
-      message = data.message || data.title || message;
+
+      message =
+        data.message ||
+        data.title ||
+        data.error ||
+        message;
 
       if (data.errors) {
         const validationMessages = Object.values(data.errors)
@@ -21,7 +27,15 @@ async function handleResponse(res) {
         }
       }
     } catch {
-      // Keep the default error message if the response isn't JSON.
+      // Keep default error message.
+    }
+
+    if (res.status === 401) {
+      message = "Authentication failed. Please log in again.";
+    }
+
+    if (res.status === 403) {
+      message = "You do not have permission to perform this action.";
     }
 
     throw new Error(message);
@@ -37,13 +51,16 @@ async function handleResponse(res) {
 async function apiRequest(path, options = {}) {
   const token = localStorage.getItem("adminToken");
 
-  const headers = {
-    ...(options.body ? { "Content-Type": "application/json" } : {}),
-    ...(options.headers || {}),
-  };
+  const headers = new Headers(options.headers || {});
+
+  if (options.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  headers.set("Accept", "application/json");
 
   if (token) {
-    headers.Authorization = `Bearer ${token}`;
+    headers.set("Authorization", `Bearer ${token}`);
   }
 
   const res = await fetch(`${API_BASE_URL}${path}`, {
@@ -54,7 +71,7 @@ async function apiRequest(path, options = {}) {
   return handleResponse(res);
 }
 
-// Contact form
+// CONTACT
 export async function submitContactForm(payload) {
   return apiRequest("/contact", {
     method: "POST",
@@ -62,22 +79,20 @@ export async function submitContactForm(payload) {
   });
 }
 
-// Public blog: published posts
+// PUBLIC BLOG
 export async function getBlogPosts() {
   return apiRequest("/blog");
 }
 
-// Public blog: one post by slug
 export async function getBlogPostSlug(slug) {
   return apiRequest(`/blog/${encodeURIComponent(slug)}`);
 }
 
-// Admin blog: all posts, including drafts
+// ADMIN BLOG
 export async function getAdminBlogPosts() {
   return apiRequest("/blog/admin");
 }
 
-// Admin blog: create a post
 export async function createBlogPost(payload) {
   return apiRequest("/blog", {
     method: "POST",
@@ -85,7 +100,6 @@ export async function createBlogPost(payload) {
   });
 }
 
-// Admin blog: update a post
 export async function updateBlogPost(id, payload) {
   return apiRequest(`/blog/${encodeURIComponent(id)}`, {
     method: "PUT",
@@ -93,7 +107,6 @@ export async function updateBlogPost(id, payload) {
   });
 }
 
-// Admin blog: publish a post
 export async function publishBlogPost(id) {
   return apiRequest(
     `/blog/${encodeURIComponent(id)}/publish`,
@@ -101,7 +114,6 @@ export async function publishBlogPost(id) {
   );
 }
 
-// Admin blog: unpublish a post
 export async function unpublishBlogPost(id) {
   return apiRequest(
     `/blog/${encodeURIComponent(id)}/unpublish`,
@@ -109,7 +121,6 @@ export async function unpublishBlogPost(id) {
   );
 }
 
-// Admin blog: delete a post
 export async function deleteBlogPost(id) {
   return apiRequest(`/blog/${encodeURIComponent(id)}`, {
     method: "DELETE",

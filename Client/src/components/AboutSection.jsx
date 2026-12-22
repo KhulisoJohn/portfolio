@@ -8,12 +8,19 @@ import {
   GitBranch,
 } from "lucide-react";
 import { siteConfig } from "@/data/siteConfig";
+import resume from "@/assets/document/my_resume.pdf";
+
+const certifications = [
+  { name: "Enterprise Design Thinking Practitioner", by: "IBM" },
+  { name: "Sprint Challenge (training and certification)", by: "Umuzi" },
+  { name: "N6 Electrical Engineering", by: "Vhembe TVET College" },
+];
 
 function DownloadPDF() {
   return (
     <a
       className="px-6 py-2 rounded-full border border-primary text-primary hover:bg-primary/10 transition-colors duration-300 text-center"
-      href="/document/my_resume.pdf"
+      href={resume}
       download
     >
       Download CV
@@ -203,6 +210,16 @@ export const AboutSection = () => {
             </div>
           </div>
         </div>
+
+        <h3 className="text-3xl font-semibold mt-16 mb-6">Certifications</h3>
+        <ul className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
+          {certifications.map((c) => (
+            <li key={c.name} className="gradient-border bg-card p-5">
+              <p>{c.name}</p>
+              <p className="text-sm text-primary mt-2">{c.by}</p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

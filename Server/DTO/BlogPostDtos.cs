@@ -1,5 +1,6 @@
 
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
 
 namespace Server.DTOs;
 
@@ -17,14 +18,11 @@ public class BlogPostCreateDto
     [MinLength(1)]
     public string Content { get; set; } = string.Empty;
 
-    [Url]
-    [StringLength(2048)]
-    public string? CoverImageUrl { get; set; }
+    public IFormFile? CoverImage { get; set; }
 
     [MaxLength(10)]
     public List<string> Tags { get; set; } = new();
 
-    // New blog posts are drafts by default.
     public bool IsPublished { get; set; } = false;
 }
 
@@ -42,9 +40,8 @@ public class BlogPostUpdateDto
     [MinLength(1)]
     public string Content { get; set; } = string.Empty;
 
-    [Url]
-    [StringLength(2048)]
-    public string? CoverImageUrl { get; set; }
+    // Null means retain the existing image.
+    public IFormFile? CoverImage { get; set; }
 
     [MaxLength(10)]
     public List<string> Tags { get; set; } = new();

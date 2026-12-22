@@ -18,22 +18,19 @@ public class BlogController : ControllerBase
         _blogService = blogService;
     }
 
-    // ==========================================
-    // PUBLIC ENDPOINTS — No login required
-    // ==========================================
+    // ============================================================
+    // PUBLIC ENDPOINTS
+    // ============================================================
 
-    // GET: api/blog
-    // Readers only receive published posts.
     [AllowAnonymous]
     [HttpGet]
     public async Task<ActionResult<List<BlogPostSummaryDto>>> GetAll()
     {
         var posts = await _blogService.GetPublishedPostsAsync();
+
         return Ok(posts);
     }
 
-    // GET: api/blog/my-first-blog-post
-    // Readers can retrieve a published post by its slug.
     [AllowAnonymous]
     [HttpGet("{slug}")]
     public async Task<ActionResult<BlogPostDetailDto>> GetBySlug(
@@ -52,29 +49,27 @@ public class BlogController : ControllerBase
         return Ok(post);
     }
 
-    // ==========================================
-    // ADMIN ENDPOINTS — Admin JWT required
-    // ==========================================
+    // ============================================================
+    // ADMIN ENDPOINTS
+    // ============================================================
 
-    // GET: api/blog/admin
-    // Returns all posts, including unpublished drafts.
     [Authorize(Roles = "Admin")]
     [HttpGet("admin")]
     public async Task<ActionResult<List<BlogPostSummaryDto>>>
         GetAllForAdmin()
     {
         var posts = await _blogService.GetAllPostsForAdminAsync();
+
         return Ok(posts);
     }
 
-    // POST: api/blog
-    // Creates a draft for the authenticated administrator.
     [Authorize(Roles = "Admin")]
     [HttpPost]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<ActionResult<BlogPostDetailDto>> Create(
-        [FromBody] BlogPostCreateDto dto)
+        [FromForm] BlogPostCreateDto dto)
     {
-        // [ApiController] automatically handles invalid model state.
         var authorId = User.FindFirstValue(
             ClaimTypes.NameIdentifier);
 
@@ -91,22 +86,22 @@ public class BlogController : ControllerBase
             authorId,
             authorName);
 
-        // New posts are drafts, so the public slug endpoint will
-        // not return them until they have been published.
         return StatusCode(
             StatusCodes.Status201Created,
             created);
     }
 
-    // PUT: api/blog/{id}
-    // Updates a post. Publishing is handled separately.
     [Authorize(Roles = "Admin")]
     [HttpPut("{id}")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<ActionResult<BlogPostDetailDto>> Update(
         string id,
-        [FromBody] BlogPostUpdateDto dto)
+        [FromForm] BlogPostUpdateDto dto)
     {
-        var updated = await _blogService.UpdatePostAsync(id, dto);
+        var updated = await _blogService.UpdatePostAsync(
+            id,
+            dto);
 
         if (updated is null)
         {
@@ -119,8 +114,6 @@ public class BlogController : ControllerBase
         return Ok(updated);
     }
 
-    // POST: api/blog/{id}/publish
-    // Makes a draft publicly accessible.
     [Authorize(Roles = "Admin")]
     [HttpPost("{id}/publish")]
     public async Task<ActionResult<BlogPostDetailDto>> Publish(
@@ -139,8 +132,6 @@ public class BlogController : ControllerBase
         return Ok(published);
     }
 
-    // POST: api/blog/{id}/unpublish
-    // Removes a published post from public access.
     [Authorize(Roles = "Admin")]
     [HttpPost("{id}/unpublish")]
     public async Task<ActionResult<BlogPostDetailDto>> Unpublish(
@@ -159,8 +150,6 @@ public class BlogController : ControllerBase
         return Ok(unpublished);
     }
 
-    // DELETE: api/blog/{id}
-    // Permanently deletes a post.
     [Authorize(Roles = "Admin")]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(string id)

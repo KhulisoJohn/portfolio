@@ -1,5 +1,6 @@
 
 using MongoDB.Driver;
+using MongoDB.Bson;
 using Server.Data;
 using Server.DTOs;
 using Server.Models;
@@ -7,42 +8,22 @@ using System.Text;
 
 namespace Server.Services;
 
-public interface IBlogService
-{
-    // Public operations
-    Task<List<BlogPostSummaryDto>> GetPublishedPostsAsync();
-    Task<BlogPostDetailDto?> GetPostBySlugAsync(string slug);
-
-    // Author operations
-    Task<List<BlogPostSummaryDto>> GetAllPostsForAdminAsync();
-
-    Task<BlogPostDetailDto> CreatePostAsync(
-        BlogPostCreateDto dto,
-        string authorId,
-        string authorName);
-
-    Task<BlogPostDetailDto?> UpdatePostAsync(
-        string id,
-        BlogPostUpdateDto dto);
-
-    Task<BlogPostDetailDto?> PublishPostAsync(string id);
-    Task<BlogPostDetailDto?> UnpublishPostAsync(string id);
-
-    Task<bool> DeletePostAsync(string id);
-}
-
 public class BlogService : IBlogService
 {
     private readonly PortfolioDbContext _db;
+    private readonly IBlogImageService _imageService;
 
-    public BlogService(PortfolioDbContext db)
+    public BlogService(
+        PortfolioDbContext db,
+        IBlogImageService imageService)
     {
         _db = db;
+        _imageService = imageService;
     }
 
-    // ---------------------------------------------------------
+    // ============================================================
     // PUBLIC OPERATIONS
-    // ---------------------------------------------------------
+    // ============================================================
 
     public async Task<List<BlogPostSummaryDto>> GetPublishedPostsAsync()
     {
@@ -69,9 +50,9 @@ public class BlogService : IBlogService
         return post is null ? null : ToDetailDto(post);
     }
 
-    // ---------------------------------------------------------
-    // AUTHOR OPERATIONS
-    // ---------------------------------------------------------
+    // ============================================================
+    // ADMIN OPERATIONS
+    // ============================================================
 
     public async Task<List<BlogPostSummaryDto>> GetAllPostsForAdminAsync()
     {
@@ -92,41 +73,58 @@ public class BlogService : IBlogService
         ArgumentNullException.ThrowIfNull(dto);
 
         if (string.IsNullOrWhiteSpace(authorId))
-            throw new ArgumentException(
-                "An authenticated author ID is required.",
-                nameof(authorId));
+            throw new ArgumentException("Author ID is required.");
 
         if (string.IsNullOrWhiteSpace(authorName))
-            throw new ArgumentException(
-                "An author name is required.",
-                nameof(authorName));
+            throw new ArgumentException("Author name is required.");
 
-        var now = DateTime.UtcNow;
-        var slug = await GenerateUniqueSlugAsync(dto.Title);
+        string? uploadedImageUrl = null;
 
-        var post = new BlogPost
+        try
         {
-            Title = dto.Title.Trim(),
-            Slug = slug,
-            Excerpt = dto.Excerpt.Trim(),
-            Content = dto.Content,
-            CoverImageUrl = dto.CoverImageUrl,
-            Tags = NormalizeTags(dto.Tags),
+            if (dto.CoverImage is { Length: > 0 })
+            {
+                uploadedImageUrl = await _imageService.UploadAsync(
+                    dto.CoverImage);
+            }
 
-            AuthorId = authorId,
-            AuthorName = authorName.Trim(),
+            var now = DateTime.UtcNow;
 
-            // Always create drafts. Publishing is a separate operation.
-            IsPublished = false,
-            PublishedAt = null,
+            var slug = await GenerateUniqueSlugAsync(dto.Title);
 
-            CreatedAt = now,
-            UpdatedAt = null
-        };
+            var post = new BlogPost
+            {
+                Title = dto.Title.Trim(),
+                Slug = slug,
+                Excerpt = dto.Excerpt.Trim(),
+                Content = dto.Content,
 
-        await _db.BlogPosts.InsertOneAsync(post);
+                CoverImageUrl = uploadedImageUrl,
 
-        return ToDetailDto(post);
+                Tags = NormalizeTags(dto.Tags),
+
+                AuthorId = authorId,
+                AuthorName = authorName.Trim(),
+
+                // New posts are always drafts.
+                IsPublished = false,
+                PublishedAt = null,
+
+                CreatedAt = now,
+                UpdatedAt = null
+            };
+
+            await _db.BlogPosts.InsertOneAsync(post);
+
+            return ToDetailDto(post);
+        }
+        catch
+        {
+            if (uploadedImageUrl is not null)
+                await _imageService.DeleteAsync(uploadedImageUrl);
+
+            throw;
+        }
     }
 
     public async Task<BlogPostDetailDto?> UpdatePostAsync(
@@ -135,7 +133,7 @@ public class BlogService : IBlogService
     {
         ArgumentNullException.ThrowIfNull(dto);
 
-        if (!MongoDB.Bson.ObjectId.TryParse(id, out _))
+        if (!ObjectId.TryParse(id, out _))
             return null;
 
         var existing = await _db.BlogPosts
@@ -145,43 +143,83 @@ public class BlogService : IBlogService
         if (existing is null)
             return null;
 
-        var update = Builders<BlogPost>.Update
-            .Set(p => p.Title, dto.Title.Trim())
-            .Set(p => p.Excerpt, dto.Excerpt.Trim())
-            .Set(p => p.Content, dto.Content)
-            .Set(p => p.CoverImageUrl, dto.CoverImageUrl)
-            .Set(p => p.Tags, NormalizeTags(dto.Tags))
-            .Set(p => p.UpdatedAt, DateTime.UtcNow);
+        string? newImageUrl = null;
 
-        // Generate a new slug if the title changes.
-        if (!string.Equals(
-                existing.Title,
-                dto.Title.Trim(),
-                StringComparison.Ordinal))
+        try
         {
-            var newSlug = await GenerateUniqueSlugAsync(
-                dto.Title,
-                existing.Id);
+            if (dto.CoverImage is { Length: > 0 })
+            {
+                newImageUrl = await _imageService.UploadAsync(
+                    dto.CoverImage);
+            }
 
-            update = update.Set(p => p.Slug, newSlug);
+            var update = Builders<BlogPost>.Update
+                .Set(p => p.Title, dto.Title.Trim())
+                .Set(p => p.Excerpt, dto.Excerpt.Trim())
+                .Set(p => p.Content, dto.Content)
+                .Set(p => p.Tags, NormalizeTags(dto.Tags))
+                .Set(p => p.UpdatedAt, DateTime.UtcNow);
+
+            // Preserve the existing image unless a replacement is uploaded.
+            if (newImageUrl is not null)
+            {
+                update = update.Set(
+                    p => p.CoverImageUrl,
+                    newImageUrl);
+            }
+
+            if (!string.Equals(
+                    existing.Title,
+                    dto.Title.Trim(),
+                    StringComparison.Ordinal))
+            {
+                var newSlug = await GenerateUniqueSlugAsync(
+                    dto.Title,
+                    existing.Id);
+
+                update = update.Set(p => p.Slug, newSlug);
+            }
+
+            var options = new FindOneAndUpdateOptions<BlogPost>
+            {
+                ReturnDocument = ReturnDocument.After
+            };
+
+            var updated = await _db.BlogPosts.FindOneAndUpdateAsync(
+                p => p.Id == id,
+                update,
+                options);
+
+            if (updated is null)
+            {
+                if (newImageUrl is not null)
+                    await _imageService.DeleteAsync(newImageUrl);
+
+                return null;
+            }
+
+            // Delete the old image only after MongoDB succeeds.
+            if (newImageUrl is not null)
+            {
+                await _imageService.DeleteAsync(
+                    existing.CoverImageUrl);
+            }
+
+            return ToDetailDto(updated);
         }
-
-        var options = new FindOneAndUpdateOptions<BlogPost>
+        catch
         {
-            ReturnDocument = ReturnDocument.After
-        };
+            // If updating fails, remove the newly uploaded image.
+            if (newImageUrl is not null)
+                await _imageService.DeleteAsync(newImageUrl);
 
-        var updated = await _db.BlogPosts.FindOneAndUpdateAsync(
-            p => p.Id == id,
-            update,
-            options);
-
-        return updated is null ? null : ToDetailDto(updated);
+            throw;
+        }
     }
 
     public async Task<BlogPostDetailDto?> PublishPostAsync(string id)
     {
-        if (!MongoDB.Bson.ObjectId.TryParse(id, out _))
+        if (!ObjectId.TryParse(id, out _))
             return null;
 
         var now = DateTime.UtcNow;
@@ -206,7 +244,7 @@ public class BlogService : IBlogService
 
     public async Task<BlogPostDetailDto?> UnpublishPostAsync(string id)
     {
-        if (!MongoDB.Bson.ObjectId.TryParse(id, out _))
+        if (!ObjectId.TryParse(id, out _))
             return null;
 
         var now = DateTime.UtcNow;
@@ -231,18 +269,30 @@ public class BlogService : IBlogService
 
     public async Task<bool> DeletePostAsync(string id)
     {
-        if (!MongoDB.Bson.ObjectId.TryParse(id, out _))
+        if (!ObjectId.TryParse(id, out _))
+            return false;
+
+        var existing = await _db.BlogPosts
+            .Find(p => p.Id == id)
+            .FirstOrDefaultAsync();
+
+        if (existing is null)
             return false;
 
         var result = await _db.BlogPosts.DeleteOneAsync(
             p => p.Id == id);
 
-        return result.DeletedCount > 0;
+        if (result.DeletedCount == 0)
+            return false;
+
+        await _imageService.DeleteAsync(existing.CoverImageUrl);
+
+        return true;
     }
 
-    // ---------------------------------------------------------
+    // ============================================================
     // SLUG GENERATION
-    // ---------------------------------------------------------
+    // ============================================================
 
     private async Task<string> GenerateUniqueSlugAsync(
         string title,
@@ -282,7 +332,9 @@ public class BlogService : IBlogService
             return string.Empty;
 
         var lower = title.Trim().ToLowerInvariant();
+
         var builder = new StringBuilder();
+
         var lastWasDash = false;
 
         foreach (var c in lower)
@@ -302,9 +354,9 @@ public class BlogService : IBlogService
         return builder.ToString().Trim('-');
     }
 
-    // ---------------------------------------------------------
+    // ============================================================
     // DATA NORMALIZATION
-    // ---------------------------------------------------------
+    // ============================================================
 
     private static List<string> NormalizeTags(List<string>? tags)
     {
@@ -318,9 +370,9 @@ public class BlogService : IBlogService
             .ToList();
     }
 
-    // ---------------------------------------------------------
+    // ============================================================
     // DTO MAPPING
-    // ---------------------------------------------------------
+    // ============================================================
 
     private static BlogPostSummaryDto ToSummaryDto(BlogPost post)
     {

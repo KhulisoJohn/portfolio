@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { ThemeToggle } from "./ThemeToggle";
 import Logo from "../assets/images/logo.png";
 
 const navItems = [
@@ -65,6 +66,10 @@ export const Navbar = () => {
             <span className="text-glow">Khuliso</span> Thavhiwa
           </span>
         </Link>
+
+        <div className="ml-auto mr-2 md:order-last md:ml-6 md:mr-0">
+        <ThemeToggle />
+        </div>
 
         {/* Desktop Navigation */}
         <div className="hidden md:flex items-center space-x-8">

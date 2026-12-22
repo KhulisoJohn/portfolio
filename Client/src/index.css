@@ -1,6 +1,12 @@
 @import "tailwindcss";
 
 @theme {
+  --font-sans: "Share Tech Mono", ui-monospace, monospace;
+  --font-mono: "Share Tech Mono", ui-monospace, monospace;
+  --color-muted-foreground: hsl(var(--muted));
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 3px;
   --color-border: hsl(var(--border));
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -38,14 +44,27 @@
 }
 
 @layer base {
+  /* Light: dark pink terminal */
   :root {
-    /* NEW DARK PALETTE */
-    --background: 222 15% 8%;        /* Deep charcoal */
-    --foreground: 210 20% 98%;       /* Soft white */
-    --card: 225 15% 12%;             /* Slightly lighter than bg */
-    --primary: 190 90% 55%;          /* Clean cyan/teal accent */
-    --primary-foreground: 210 20% 98%;
-    --border: 220 15% 20%;           /* Soft neutral border */
+    --background: 330 60% 97%;
+    --foreground: 330 45% 12%;
+    --card: 330 50% 99%;
+    --primary: 332 78% 36%;
+    --primary-foreground: 0 0% 100%;
+    --border: 332 40% 80%;
+    --muted: 330 20% 34%;
+    color-scheme: light;
+  }
+  /* Dark: green server screen */
+  :root.dark {
+    --background: 140 30% 4%;
+    --foreground: 130 35% 90%;
+    --card: 140 28% 7%;
+    --primary: 135 90% 52%;
+    --primary-foreground: 140 40% 5%;
+    --border: 138 45% 18%;
+    --muted: 130 18% 66%;
+    color-scheme: dark;
   }
 
   * {
@@ -75,7 +94,7 @@
 
 @utility text-glow {
   @apply relative;
-  text-shadow: 0 0 10px rgba(82, 243, 255, 0.4);
+  text-shadow: 0 0 10px hsl(var(--primary) / 0.6);
 }
 
 @utility card-hover {
@@ -90,8 +109,8 @@
 }
 
 @utility cosmic-button {
-  @apply px-6 py-2 rounded-full bg-primary text-primary-foreground font-medium 
-         transition-all duration-300 hover:shadow-[0_0_10px_rgba(82,243,255,0.5)]
+  @apply px-6 py-2 rounded-sm bg-primary text-primary-foreground font-medium 
+         transition-all duration-300 hover:shadow-[0_0_10px_hsl(var(--primary)/0.6)]
          hover:scale-105 active:scale-95;
 }
 
@@ -120,3 +139,26 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-float { animation: none; }
 }
+
+h1, h2, h3 { font-family: "VT323", ui-monospace, monospace; letter-spacing: 0.02em; }
+
+/* Server-rack stripes */
+.stripes {
+  background-image:
+    repeating-linear-gradient(90deg, hsl(var(--primary) / 0.09) 0 2px, transparent 2px 48px),
+    repeating-linear-gradient(0deg, hsl(var(--primary) / 0.07) 0 1px, transparent 1px 4px);
+}
+.stripes::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 140px;
+  background: linear-gradient(transparent, hsl(var(--primary) / 0.1), transparent);
+  animation: scan 9s linear infinite;
+}
+@keyframes scan { from { top: -140px; } to { top: 100%; } }
+
+/* Screen panels with a title bar */
+.gradient-border { border: 1px solid hsl(var(--border)); border-top: 4px solid hsl(var(--primary)); border-radius: 2px; }
+
+.ticker { overflow: hidden; white-space: nowrap; }
+.ticker > div { display: inline-block; animation: ticker 25s linear infinite; }
+@keyframes ticker { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .ticker > div, .stripes::after { animation: none; } }

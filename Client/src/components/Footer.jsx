@@ -9,7 +9,7 @@ import {
 import { FaXTwitter } from "react-icons/fa6";
 import { SiUpwork } from "react-icons/si";
 import { HiArrowUp } from "react-icons/hi";
-import { Mail, MapPin, Phone, PenSquare } from "lucide-react";
+import { Mail, MapPin, Phone, UserCog } from "lucide-react";
 import { siteConfig } from "@/data/siteConfig";
 
 const quickLinks = [
@@ -27,14 +27,15 @@ const serviceLinks = [
 ];
 
 const socialIcons = [
-  { key: "github", label: "GitHub", Icon: FaGithub },
-  { key: "linkedin", label: "LinkedIn", Icon: FaLinkedin },
-  { key: "dev", label: "DEV Community", Icon: FaDev },
   { key: "facebook", label: "Facebook", Icon: FaFacebook },
   { key: "x", label: "X", Icon: FaXTwitter },
-  { key: "datasimhq", label: "DataSimHQ", custom: true },
+  { key: "dev", label: "DEV Community", Icon: FaDev },
   { key: "upwork", label: "Upwork", Icon: SiUpwork },
-].filter(({ key }) => siteConfig.socials[key]);
+  { key: "linkedin", label: "LinkedIn", Icon: FaLinkedin },
+  { key: "github", label: "GitHub", Icon: FaGithub },
+];
+
+const ticker = "SQL ▲  PYTHON ▲  EXCEL ▲  C# ▲  .NET ▲  REACT ▲  POSTGRESQL ▲  ";
 
 export const Footer = () => {
   const scrollToTop = (e) => {
@@ -47,6 +48,10 @@ export const Footer = () => {
 
   return (
     <footer className="w-full border-t border-border bg-card/30 backdrop-blur-sm mt-24 relative">
+
+      <div aria-hidden="true" className="ticker border-b border-border py-2 text-sm text-primary">
+        <div>{ticker.repeat(8)}</div>
+      </div>
 
       <div className="container py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 text-left">
 
@@ -66,25 +71,23 @@ export const Footer = () => {
 
           {/* Social Links */}
           <div className="flex items-center flex-wrap gap-5 mt-5">
-            {socialIcons.map(({ key, label, Icon, custom }) => (
-              <a
-                key={key}
-                href={siteConfig.socials[key]}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={label}
-                title={label}
-                className="text-foreground/60 hover:text-primary transition-all duration-300 hover:-translate-y-1"
-              >
-                {custom ? (
-                  <span className="w-6 h-6 rounded-md border border-current flex items-center justify-center text-[9px] font-bold">
-                    DS
-                  </span>
-                ) : (
+            {socialIcons.map(({ key, label, Icon }) =>
+              siteConfig.socials[key] ? (
+                <a key={key} href={siteConfig.socials[key]} target="_blank" rel="noopener noreferrer"
+                  aria-label={label} title={label}
+                  className="text-foreground/60 hover:text-primary transition-all duration-300 hover:-translate-y-1">
                   <Icon size={22} />
-                )}
-              </a>
-            ))}
+                </a>
+              ) : (
+                <span key={key} title={`${label}: link coming soon`} className="text-foreground/30">
+                  <Icon size={22} />
+                </span>
+              )
+            )}
+            <Link to="/admin/login" aria-label="Admin" title="Admin"
+              className="p-2 border border-primary text-primary hover:bg-primary hover:text-primary-foreground">
+              <UserCog size={18} />
+            </Link>
           </div>
         </div>
 
@@ -107,14 +110,6 @@ export const Footer = () => {
             ))}
           </ul>
 
-          {/* Blog Admin */}
-          <Link
-            to="/admin/blog"
-            className="inline-flex items-center gap-2 mt-6 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 transition"
-          >
-            <PenSquare size={16} />
-            Manage Blog
-          </Link>
         </div>
 
         {/* Services */}

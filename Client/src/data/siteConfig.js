@@ -30,6 +30,7 @@ export const siteConfig = {
     linkedin: "https://www.linkedin.com/in/khulisothavhiwa/",
     facebook: "https://web.facebook.com/khuisojohn",
     dev: "",
+    x: "",
     tiktok: "",
     instagrm: "",
     upwork: "",

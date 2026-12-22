@@ -3,8 +3,10 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LockKeyhole, UserRound } from "lucide-react";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL ||
-"https://portfolio-1rww.onrender.com/api";
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL ||
+  "https://portfolio-1rww.onrender.com/api"
+).replace(/\/+$/, "");
 
 export default function AdminLoginPage() {
   const navigate = useNavigate();
@@ -25,6 +27,7 @@ export default function AdminLoginPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Accept: "application/json",
         },
         body: JSON.stringify({
           username: username.trim(),
@@ -36,23 +39,39 @@ export default function AdminLoginPage() {
 
       if (!response.ok) {
         throw new Error(
-          data.message || data.title || "Invalid username or password."
+          data.message ||
+          data.title ||
+          data.error ||
+          "Invalid username or password."
         );
       }
 
-      const token = data.token || data.accessToken;
+      const token =
+        data.token ||
+        data.accessToken ||
+        data.access_token ||
+        data.data?.token ||
+        data.data?.accessToken;
 
-      if (!token) {
-        throw new Error("Login succeeded, but the server did not return a token.");
+      if (!token || typeof token !== "string") {
+        throw new Error(
+          "Login response did not contain a recognised access token."
+        );
       }
 
       localStorage.setItem("adminToken", token);
 
-      navigate(location.state?.from?.pathname || "/admin/blog", {
-        replace: true,
-      });
+      const destination =
+        location.state?.from?.pathname || "/admin/blog";
+
+      navigate(destination, { replace: true });
+
     } catch (err) {
-      setError(err.message || "Unable to log in. Please try again.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to log in. Please try again."
+      );
     } finally {
       setIsLoading(false);
     }
@@ -67,6 +86,7 @@ export default function AdminLoginPage() {
           </div>
 
           <h1 className="text-2xl font-bold">Admin Login</h1>
+
           <p className="mt-2 text-sm text-muted-foreground">
             Sign in to manage your blog posts.
           </p>
@@ -83,6 +103,7 @@ export default function AdminLoginPage() {
                 size={18}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
+
               <input
                 id="username"
                 name="username"
