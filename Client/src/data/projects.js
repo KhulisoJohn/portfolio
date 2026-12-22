@@ -1,5 +1,3 @@
-
-import skillBridgeImg from "../assets/images/SkillBrdge.png";
 //import carePushImg from "../assets/images/carepush.png";
 import learnerSupportImg from "../assets/images/learnersupport.png";
 import pharmacySalesImg from "../assets/images/drugsales.png";
@@ -7,71 +5,71 @@ import vadEnterpriseImg from "../assets/images/VADENterprise.png";
 import curriculumImg from "../assets/images/Curriculum.png";
 
 export const projects = [
-  // Software Development
   {
     id: 1,
-    category: "software development",
-    title: "SkillBridge",
+    category: "data analyst",
+    title: "Jobs Scraper and Analysis",
     description:
-      "A freelance and skills platform with a Skill Arena, Gig Hub and Portfolio, built during a 3-day hackathon.",
-    image: skillBridgeImg,
-    tags: ["HTML", "CSS", "Javascript", "Node.js", "MongoDB"],
-    demoUrl: "#",
-    githubUrl: "https://github.com/KhulisoJohn/SkillBridge",
-    highlights: [
-      "Node.js backend with MongoDB storage",
-      "Skill Arena, Gig Hub and Portfolio features",
-      "Built in a 3-day hackathon",
-    ],
+      "A beginner-friendly scraper that collects listings from the Fake Python Jobs practice site, saves them to CSV and analyses them with pandas.",
+    image: null,
+    tags: ["Python", "Pandas", "Jupyter"],
+    demoUrl: null,
+    githubUrl: "https://github.com/KhulisoJohn/jobs-scraper-and-analysis",
   },
   {
     id: 2,
-    category: "software development",
-    title: "CarePush",
+    category: "data analyst",
+    title: "Pharmaceutical Sales Analysis",
     description:
-      "A QR-linked digital healthcare record system that gives patients and clinics quick access to health records.",
-    image: "#",
-    tags: ["ASP.NET Core", "C#", "PostgreSQL", "Docker"],
-    demoUrl: "#",
-    githubUrl: "https://github.com/KhulisoJohn/CarePush",
-    highlights: [
-      "ASP.NET Core MVC with Onion Architecture",
-      "PostgreSQL database hosted on Supabase",
-      "Dockerised, with email verification",
-    ],
+      "Daily pharmacy sales (2014-2019) across 8 ATC drug categories, answering a pharmacy manager's stock-planning questions.",
+    image: pharmacySalesImg,
+    tags: ["Python", "Pandas", "Matplotlib"],
+    demoUrl: null,
+    githubUrl: "https://github.com/KhulisoJohn/Analysing-pharmaceutical-sales-data",
   },
-
-  // Data Analyst
   {
     id: 3,
     category: "data analyst",
     title: "Learner Support Prioritisation",
     description:
-      "A rule-based analysis that flags at-risk learners early, using the UCI Portuguese-course student performance data.",
+      "A transparent, rule-based way to decide which learners may benefit from a supportive check-in first, built in Excel on public data.",
     image: learnerSupportImg,
-    tags: ["Excel", "Data Analysis", "EDA"],
+    tags: ["Excel", "EDA", "Fairness"],
     demoUrl: null,
-    githubUrl: "https://github.com/KhulisoJohn/Learner_Support",
-    highlights: [
-      "Exploratory analysis workbook in Excel",
-      "Points-based tier rule using grades, failures, study time and absences",
-      "Documented end to end on GitHub",
-    ],
+    githubUrl: "https://github.com/KhulisoJohn/Learner_Support_Prioritisation_Analysis",
   },
   {
     id: 4,
     category: "data analyst",
-    title: "Pharmacy Sales Analysis",
+    title: "Beyond the Matric Pass",
     description:
-      "An analysis of pharmacy sales data to uncover trends in products, revenue and performance over time.",
-    image: pharmacySalesImg,
-    tags: ["Data Analysis"],
+      "Research into whether South Africa's post-school education system is expanding fast enough for growing learner numbers.",
+    image: null,
+    tags: ["Data Analytics", "Research"],
     demoUrl: null,
-    githubUrl: "https://github.com/KhulisoJohn/PharmacySales",
-    highlights: [
-      "Sales trends by product and period",
-      "Key insights from the data",
-    ],
+    githubUrl: "https://github.com/KhulisoJohn/Beyond-the-Matric-Pass",
+  },
+  {
+    id: 5,
+    category: "software development",
+    title: "CarePush",
+    description:
+      "A QR-linked digital patient record system to replace slow paper file retrieval in public healthcare, built by DTS Team 2.",
+    image: null,
+    tags: ["C#", "ASP.NET Core", "PostgreSQL"],
+    demoUrl: null,
+    githubUrl: "https://github.com/KhulisoJohn/CarePush",
+  },
+  {
+    id: 6,
+    category: "software development",
+    title: "Donwa Community Initiative",
+    description:
+      "A mini app that calculates a class average, assigns letter grades and shows whether a student passed or failed.",
+    image: null,
+    tags: ["TypeScript"],
+    demoUrl: null,
+    githubUrl: "https://github.com/KhulisoJohn/Donwa-Community-initiative",
   },
 ];
 
